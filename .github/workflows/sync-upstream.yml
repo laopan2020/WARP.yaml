@@ -1,0 +1,37 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream into main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/CMToolbox/WARP.yaml.git
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream"
+            exit 0
+          fi
+          git merge upstream/main -X ours --no-edit || {
+            git checkout --ours wrangler.toml
+            git add wrangler.toml
+            git commit --no-edit
+          }
+          sed -i 's/^name = .*/name = "warp-yaml2"/' wrangler.toml
+          sed -i 's/^id = .*/id = "bfe2f2718409442aa50c8f82cb13dbeb"/' wrangler.toml
+          git add wrangler.toml
+          git diff --cached --quiet || git commit -m "chore: keep local wrangler config"
+          git push origin main
