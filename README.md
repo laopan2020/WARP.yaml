@@ -89,19 +89,19 @@
 ### 4. 可选：换成住宅 IP 出口（🏠 落地选择）
 
 订阅里的「**🏠 落地选择**」分组默认首项是「**🚀 节点选择**」——不套任何落地，出口就是 WARP，
-行为和以前完全一样。其余成员按「国家代码升序 → `住宅` 优先于 `机房` → 序号数值升序」排好序再列出
-（同一国家的节点连在一起，序号按数值递增），方便在同一国家里挑；每个落地节点名都带**国旗 emoji +
-空格 + 中文国家名**，并把国家和属性分开（如 `🇯🇵 日本-住宅-1`、`🇯🇵 日本-机房-1`、`🇺🇸 美国-住宅-1`），
-一眼就能按国家和线路类型分辨。把「🏠 落地选择」切到某个 `🇯🇵 日本-住宅-1` 这样的落地节点，就变成两跳链式出口：
+行为和以前完全一样。其余成员依次为**自选的链式代理 → OpenRung 节点 → VPN Gate 住宅节点**
+（自选链式按添加顺序、OpenRung 按 broker 排名顺序、VPN Gate 再按「国家代码升序 → `住宅` 优先于 `机房` → 序号数值升序」排好序再列出），方便挑选；
+每个落地节点名都带**国旗 emoji + 空格 + 中文国家名**（如 VPN Gate 的 `🇯🇵 日本-住宅-1`、`🇯🇵 日本-机房-1`，
+OpenRung 的 `🇩🇪 德国 纽伦堡-OpenRung-1`），一眼就能分辨。把「🏠 落地选择」切到某个落地节点，就变成两跳链式出口：
 
 ```
-客户端 → 🏠 落地选择（选 🇯🇵 日本-住宅-1）→ 🚀 节点选择（WARP 载体）→ 目标站点
+客户端 → 🏠 落地选择（选 🇯🇵 日本-住宅-1 或 🇩🇪 德国 纽伦堡-OpenRung-1）→ 🚀 节点选择（WARP 载体）→ 目标站点
 ```
 
 #### 4.1 可选：AI 服务单独分流（🤖 AI智能体）
 
 订阅还内置了「**🤖 AI智能体**」分组（`type: select`），统一承接国外 AI 服务流量（由在线规则集 `ai` 分流）。
-它的成员为 `🏠 落地选择` + 全部链式落地节点（按添加顺序）+ 全部 VPN Gate 落地节点（与「🏠 落地选择」的落地/链式成员及排序完全相同），
+它的成员为 `🏠 落地选择` + 自选链式落地节点（按添加顺序）+ OpenRung 节点（按 broker 排名顺序）+ VPN Gate 落地节点（排序规则与「🏠 落地选择」去掉首项后的成员完全相同），
 **默认第一项是 `🏠 落地选择`**（自动跟随「🏠 落地选择」的选择结果；本身不直接列 `🚀 节点选择`，需要 WARP 时由「🏠 落地选择」的默认首项承接）。
 
 - **默认行为（两组都不动）**：`🤖 AI智能体` 默认 `🏠 落地选择` → `🏠 落地选择` 默认 `🚀 节点选择` → AI 与非 AI 流量都走 WARP，与以前一致：
@@ -109,10 +109,10 @@
 - **场景 A（全局使用住宅 IP）**：只需在「🏠 落地选择」里选一个住宅落地节点，`🤖 AI智能体` **保持默认 `🏠 落地选择` 不动**即可自动跟随同一落地出口
   ——**非 AI 与 AI 流量都走该住宅落地**，不会出现「其它流量走住宅、AI 漏走 WARP」的情况，不需要手动同步两个分组：
   `客户端 → 🤖 AI智能体（默认 🏠 落地选择）→ 🏠 落地选择（选 🇯🇵 日本-住宅-1）→ 🚀 节点选择（WARP 载体）→ 落地节点 → 目标站点`。
-- **场景 B（只为 AI 单独分流）**：「🏠 落地选择」保持默认（首项 `🚀 节点选择` = 不套落地），只在「🤖 AI智能体」里直接选某个住宅 / VPN Gate / 自定义链式落地节点。
+- **场景 B（只为 AI 单独分流）**：「🏠 落地选择」保持默认（首项 `🚀 节点选择` = 不套落地），只在「🤖 AI智能体」里直接选某个住宅 / VPN Gate / OpenRung / 自定义链式落地节点。
   这样只有命中 AI 规则（`RULE-SET,ai,🤖 AI智能体`）的流量走该落地节点，其余境外流量仍走「🏠 落地选择」（WARP）：
   `客户端 → 🤖 AI智能体（选 🇯🇵 日本-住宅-1）→ 🚀 节点选择（WARP 载体）→ 落地节点 → 目标站点`
-  （链式代理与 VPN Gate 节点本身带 `dialer-proxy: "🚀 节点选择"`）。
+  （自选链式代理、OpenRung 与 VPN Gate 节点本身都带 `dialer-proxy: "🚀 节点选择"`）。
 
 ### 5. 可选：链式落地代理（链式管理）
 
@@ -191,7 +191,7 @@ WARP 系合计 **102 个节点**。缺省端口：AmneziaWG `2408`、MASQUE `443
 所以一份完整 YAML 订阅的 `proxies` 节点数为 **基础 WARP 节点数（内置默认 102 / 在线配置通常 106）+ 实际合并出的全部落地节点数**（动态变化、无 150 个之类的总上限）；
 取消 24 个上限后，单次下发可能包含上百个内联了 `ca/cert/key` PEM 证书的 OpenVPN 节点，订阅体积会明显增大、分组内落地成员也会变多。
 一个落地节点都没有时（首次部署且上游不可达）就只有基础 WARP 节点（与是否带落地节点无关，WARP 节点数不变）。
-链式落地节点（「链式管理」面板添加）与 VPN Gate 落地节点都属于追加到 `proxies:` 的落地节点，不计入
+链式落地节点（「链式管理」面板添加）、OpenRung 节点与 VPN Gate 落地节点都属于追加到 `proxies:` 的落地节点（顺序固定为 `WARP → 自选链式 → OpenRung → VPN Gate`），不计入
 `/stats` 的 WARP 节点统计（`/stats` 只统计基础 IPv4 的 WARP 节点）。
 
 端点也可以在线更新：**每次生成订阅**（YAML 与小火箭两条分支都会）实时 `fetch` 一次上游 `ips.json`
@@ -259,8 +259,8 @@ AmneziaWG 额外含一个不带端口的 `engage.cloudflareclient.com` 条目（
 | --- | --- | --- |
 | `🚀 节点选择` | `select` | `⚡ 自动选择` + 全部 102 个 WARP 节点 + `DIRECT`（共 104 项） |
 | `⚡ 自动选择` | `url-test` | 全部 102 个 WARP 节点（`interval: 150`、`tolerance: 50`、`url: https://www.gstatic.com/generate_204`） |
-| `🤖 AI智能体` | `select` | `🏠 落地选择` + 全部链式落地节点（按添加顺序）+ 全部 VPN Gate 落地节点（与 `🏠 落地选择` 的落地/链式成员及排序完全相同），**默认第一项是 `🏠 落地选择`**（自动跟随 `🏠 落地选择` 的选择结果；本身不直接列 `🚀 节点选择`，需要 WARP 时由 `🏠 落地选择` 的默认首项承接），专门承接国外 AI 流量 |
-| `🏠 落地选择` | `select` | `🚀 节点选择` + 全部链式落地节点（「链式管理」面板添加的 SOCKS5 / HTTP / HTTPS 代理，按添加顺序）+ 全部 VPN Gate 落地节点（不设 24/48 数量上限：全量 KV 库存 + 全量上游最新版按 `host|port` 去重合并；上游拉取失败时只有全量库存），**默认第一项是 `🚀 节点选择`**（不套落地）；链式节点按添加顺序排在 VPN Gate 之前，VPN Gate 成员**先排序再添加**：国家代码升序 → `住宅` 优先于 `机房` → 序号数值升序（`🇯🇵 日本-住宅-2` 在 `🇯🇵 日本-住宅-10` 前），`proxies:` 里落地节点的定义顺序不受影响 |
+| `🤖 AI智能体` | `select` | `🏠 落地选择` + 自选链式落地节点（按添加顺序）+ OpenRung 节点（按 broker 排名顺序）+ 全部 VPN Gate 落地节点（与 `🏠 落地选择` 去掉首项后的成员及排序完全相同），**默认第一项是 `🏠 落地选择`**（自动跟随 `🏠 落地选择` 的选择结果；本身不直接列 `🚀 节点选择`，需要 WARP 时由 `🏠 落地选择` 的默认首项承接），专门承接国外 AI 流量 |
+| `🏠 落地选择` | `select` | `🚀 节点选择` + 自选链式落地节点（「链式管理」面板添加的 SOCKS5 / HTTP / HTTPS 代理，按添加顺序）+ OpenRung 节点（VLESS Reality，按 broker 排名顺序）+ 全部 VPN Gate 落地节点（不设 24/48 数量上限：全量 KV 库存 + 全量上游最新版按 `host|port` 去重合并；上游拉取失败时只有全量库存），**默认第一项是 `🚀 节点选择`**（不套落地，不自我引用 `🏠 落地选择`）；成员顺序严格为 `自选链式 → OpenRung → VPN Gate`，其中 VPN Gate 成员**先排序再添加**：国家代码升序 → `住宅` 优先于 `机房` → 序号数值升序（`🇯🇵 日本-住宅-2` 在 `🇯🇵 日本-住宅-10` 前），`proxies:` 里落地节点的定义顺序不受影响 |
 
 `rules:` 里 `RULE-SET,ai,🤖 AI智能体` 位于 `RULE-SET,proxy-domain,🏠 落地选择` 之前：命中 AI 规则集的国外 AI 流量
 先走 `🤖 AI智能体` 分组；`RULE-SET,proxy-domain,...` 与兜底 `MATCH,...` 仍指向 `🏠 落地选择`，其余规则不变
@@ -271,11 +271,12 @@ AI 规则集 `ai` 使用社区在线维护的 `category-ai-!cn`：
 所以两个分组都保持默认时，AI 流量走「🤖 AI智能体 → 🏠 落地选择 → 🚀 节点选择 → ⚡ 自动选择」，普通代理流量走「🏠 落地选择 → 🚀 节点选择 → ⚡ 自动选择」，
 与只保留 WARP 时的行为等价；在「🏠 落地选择」选某个 `🇯🇵 日本-住宅-1` 这类节点则全局住宅（AI 自动跟随），只在「🤖 AI智能体」里直接选这类节点则只为 AI 单独套链式落地。
 
-订阅正文由 `_worker.js` 内嵌的 `MIHOMO_TEMPLATE` 渲染，占位符只有六个：`__PROXIES__`（WARP 节点列表）、
-`__NODE_NAMES__`（分组里的 WARP 节点名）、`__CHAIN_PROXIES__`（链式落地节点列表，无节点时整行删除）、
-`__VPNGATE_PROXIES__`（落地节点列表，无节点时整行删除）、
-`__LANDING_PROXIES__`（只注入 `🏠 落地选择` 分组的成员，首项固定 `🚀 节点选择`，渲染为 `["🚀 节点选择"]` 或 `["🚀 节点选择", 链式节点..., "🇦🇺 澳大利亚-住宅-1", "🇯🇵 日本-住宅-1", ...]`，链式节点按添加顺序、VPN Gate 节点先排序再添加）、
-`__AI_PROXIES__`（只注入 `🤖 AI智能体` 分组的成员，首项固定 `🏠 落地选择`，其余成员与 `__LANDING_PROXIES__` 去掉首项后的成员完全一致；空落地/链式时退化为 `["🏠 落地选择"]`），
+订阅正文由 `_worker.js` 内嵌的 `MIHOMO_TEMPLATE` 渲染，占位符只有七个：`__PROXIES__`（WARP 节点列表）、
+`__NODE_NAMES__`（分组里的 WARP 节点名）、`__CHAIN_PROXIES__`（自选链式落地节点列表，无节点时整行删除）、
+`__OPENRUNG_PROXIES__`（OpenRung VLESS Reality 节点列表，无节点时整行删除）、
+`__VPNGATE_PROXIES__`（VPN Gate 落地节点列表，无节点时整行删除）、
+`__LANDING_PROXIES__`（只注入 `🏠 落地选择` 分组的成员，首项固定 `🚀 节点选择`，渲染为 `["🚀 节点选择", 链式节点..., OpenRung节点..., "🇦🇺 澳大利亚-住宅-1", ...]`，顺序为自选链式按添加顺序 → OpenRung 按 broker 排名顺序 → VPN Gate 先排序再添加）、
+`__AI_PROXIES__`（只注入 `🤖 AI智能体` 分组的成员，首项固定 `🏠 落地选择`，其余成员与 `__LANDING_PROXIES__` 去掉首项后的成员完全一致；无链式、OpenRung 且无 VPN Gate 节点时退化为 `["🏠 落地选择"]`），
 **按行替换、注释行不动**；渲染完还会自检一遍，若仍有 `__XXX__` 残留会直接报错。
 MASQUE 节点的 `sni` 从内置的域名池随机取（`随机SNI域名()`），所以每次拉订阅拿到的 `sni` 会不一样，属正常现象。
 MASQUE 节点的 `ip-stack.mode` 统一输出 `auto`，不再硬编码 `gvisor`，因此没有 `with_gvisor` 构建标签的 mihomo 内核也能加载整份配置。
@@ -353,13 +354,51 @@ YAML 订阅在生成时同步取一份 VPN Gate 的公共中继列表，渲染�
   凭证、`host`/端口、PEM、UA，也不改变 KV 读写次数与响应内容；**仅 YAML `/sub`** 拉落地时输出
   （小火箭分支不拉 VPN Gate，不产生该日志）。查看方式：`wrangler tail`，或 Cloudflare 控制台对应 Worker 的
   Workers Logs / 「日志」实时流。
-- **仅 YAML**：小火箭订阅分支不请求 VPN Gate，也不读取 / 不写入 `vpngate:pool:v2`，也不含落地节点。
+- **仅 YAML**：小火箭订阅分支不请求 VPN Gate（也不请求 OpenRung），也不读取 / 不写入 `vpngate:pool:v2`，也不含落地节点。
 - **链路**：落地节点的 `dialer-proxy` 指向「🚀 节点选择」，所以选中某个落地节点后是
   「🚀 节点选择（WARP 载体）→ VPN Gate OpenVPN 出口」两跳；「🏠 落地选择」保持默认首项 `🚀 节点选择` 时不套落地。
 - **限制（都是上游事实，不是配置问题）**：mihomo 的 openvpn 出站**只有 TCP**（UDP 中继一律不可用；节点块里的
   `udp: true` 只是 mihomo outbound 的能力宣告，不代表能走 UDP）；**只支持 IPv4**（VPN Gate 只发 v4，订阅里
   `ipv6: false`）；公共中继由志愿者提供，随时可能下线、限速或拒绝握手，列表本身也会几小时换一批，
   所以不要把它当稳定专线；分类靠 `HostName` 先验（`public-vpn` 前缀判机房），不排除任何节点、只影响排序。
+
+### OpenRung 链式代理来源（VLESS Reality）
+
+YAML 订阅在生成时会与 VPN Gate **同步并行（实时并发）**拉取 OpenRung 公共 broker 的中继列表，把其中的 VLESS Reality
+节点渲染成 mihomo 原生 `type: vless` 出站节点，排在自选链式代理之后、VPN Gate 节点之前：
+
+- **来源接口**：`https://broker.openrung.org/api/v1/relays?limit=50`，请求带 `User-Agent: Warp.yaml`、
+  **6 秒超时**（`AbortController`），只认 **2xx** 响应。在 `handleSub` 的 YAML 分支 `Promise.all` 中与
+  `loadVPNGatePool`、`resolveEndpoints`、`readChainNodes` 并行实时请求。
+- **Reality 过滤规则**：仅接受 `protocol === "vless-reality-vision"` 的描述符，且逐个校验：
+  - `public_host` 合法（IPv4 / IPv6 / 域名，IPv6 规范化、不加方括号）、`public_port` 为 1–65535 整数（兼容数字与纯数字字符串）；
+  - `client_id` 符合 UUID 形态；`reality_public_key` trim 后非空且无控制字符；
+  - `server_name` trim 后非空且无空白/控制字符（缺失或为空直接跳过该节点，不编造 SNI）；
+  - `flow` 非空时须为无空白/控制字符的安全字符串（如 `xtls-rprx-vision`），为空时默认 `xtls-rprx-vision`；
+  - `short_id` 可选，trim 后无控制字符时保留，为空则渲染时省略 `short-id`。
+  - 非对象元素（`null` / 数字 / 字符串）或任一校验不过即跳过；按规范化 `host|port` 去重（保留上游先出现者）。
+  - **保持 broker 排名顺序**：OpenRung 段内部严格保持上游 `relays` 原顺序（不重排国家/城市）；`proxies:` 里的定义顺序为
+    `WARP → 自选链式 → OpenRung → VPN Gate`。
+- **命名格式**：`<国旗> <中文国家名> <中文城市名>-OpenRung-<序号>`，例如 `🇩🇪 德国 纽伦堡-OpenRung-1`、
+  `🇩🇪 德国 纽伦堡-OpenRung-2`、`🇳🇱 荷兰 阿姆斯特丹-OpenRung-1`：
+  - 国旗与中文国家名复用 `country_code`（归一国家代码 + `Intl.DisplayNames("zh-Hans")`）与 VPN Gate 同一套逻辑；
+    无法识别国家代码时用白旗 `🏳️` + 上游 `country` 英文名兜底。
+  - 中文城市名由内置常见城市英→中映射表翻译（覆盖纽伦堡、阿姆斯特丹、赫尔辛基、索菲亚、维也纳、锡考克斯、华盛顿、洛杉矶、
+    福尔肯施泰因及法兰克福、柏林、东京、新加坡、伦敦等常见城市）；未命中字典用清洗后的原 `city` 文本；
+    `city` 为空时退化为 `<国旗> <中文国家名>-OpenRung-<序号>`（无多余空格）。
+  - 序号按「展示前缀（`国旗 国家 城市` 或 `国旗 国家`）」独立从 1 递增，保证节点名唯一。
+- **mihomo 节点字段**：`type: vless`、`server`、`port`、`uuid`、`udp: true`、`tls: true`、`flow`、`servername`、
+  `reality-opts.public-key`（及非空时的 `reality-opts.short-id`）、`client-fingerprint: chrome`、`network: tcp`，
+  以及固定指向「🚀 节点选择」的 `dialer-proxy: "🚀 节点选择"`（链路：客户端 → 🏠 落地选择 / 🤖 AI智能体 → OpenRung VLESS Reality 出口，
+  拨号经 🚀 节点选择 WARP 载体）。相邻节点块之间恰好 1 个空行；无 OpenRung 节点时 `__OPENRUNG_PROXIES__` 占位行整行删除。
+- **分组顺序**：「🏠 落地选择」为 `["🚀 节点选择", ...自选链式, ...OpenRung, ...排序后 VPN Gate]`；
+  「🤖 AI智能体」为 `["🏠 落地选择", ...自选链式, ...OpenRung, ...排序后 VPN Gate]`（首项跟随落地选择组，其余成员完全一致；
+  两组都不会把 `🏠 落地选择` 放进自己的 `proxies` 造成自引用，组内也按 链式 → OpenRung → VPN Gate 顺序去重并排除 `🚀 节点选择`）。
+- **容错与降级**：超时、网络异常、非 2xx、非法 JSON、`relays` 非数组或 0 个有效节点时一律返回空列表——订阅照常返回 200，
+  VPN Gate 与自选链式代理照常输出；不读写 `vpngate:pool:v2`，也**不使用任何 OpenRung KV 键**（零额外 KV 配额消耗），
+  也不新增 console 日志出口。
+- **命名冲突防护与仅 YAML**：自选链式代理名称若与 OpenRung 命名形态冲突（以 `-OpenRung-序号` 结尾）会被拒绝（409 `NAME_CONFLICT`）；
+  小火箭（Shadowrocket）订阅分支**不请求 OpenRung，也不含 OpenRung 节点**；`/stats` 与「🚀 节点选择」「⚡ 自动选择」分组不含 OpenRung 节点。
 
 ### 链式落地代理（链式管理）
 
@@ -386,7 +425,7 @@ YAML 订阅在生成时同步取一份 VPN Gate 的公共中继列表，渲染�
   （失败返回 `400 {ok:false, code:"CHECK_FAILED", ...}`）。`source` 字段只影响命名
   （`custom` 用 `name`，`cm` 用 `baseName` 自动编号），**不再决定是否跳过验证**；
   随后在 isolate 级互斥队列里重读 KV、定名并写入。
-  自定义名称与现有节点重名、撞 WARP 节点名形态、撞 VPN Gate 节点名形态或 mihomo 保留名一律
+  自定义名称与现有节点重名、撞 WARP 节点名形态、撞 VPN Gate 节点名形态、撞 OpenRung 节点名形态（`-OpenRung-序号` 结尾）或 mihomo 保留名一律
   `409 {ok:false, code:"NAME_CONFLICT"}`；同 `protocol + host + port + username` 返回
   `409 {ok:false, code:"DUPLICATE_PROXY"}`（IPv6 按规范化形态比较，等价写法无法绕过；
   内嵌 IPv4 的 IPv6 字面量如 `::ffff:1.2.3.4` 统一存成十六进制形态 `::ffff:102:304`，地址语义与连接目标不变）。
@@ -423,7 +462,8 @@ YAML 订阅在生成时同步取一份 VPN Gate 的公共中继列表，渲染�
   `tls: true` + `skip-cert-verify: true` + `alpn: ["http/1.1"]`，强制只协商 HTTP/1.1，防止客户端回落到 h2）
   带 `dialer-proxy: "🚀 节点选择"`，可选 `username` / `password`
   （仅两者都非空时输出），不输出 `udp`；按当前节点顺序（KV 数组顺序，默认添加顺序，可在面板拖拽调整）排在
-  VPN Gate 节点之前进入「🏠 落地选择」与「🤖 AI智能体」（两组共享这批链式与 VPN Gate 成员，首项分别为 `🚀 节点选择` 与 `🏠 落地选择`）。
+  OpenRung 与 VPN Gate 节点之前进入「🏠 落地选择」与「🤖 AI智能体」（两组共享这批自选链式、OpenRung 与 VPN Gate 成员，
+  首项分别为 `🚀 节点选择` 与 `🏠 落地选择`，其余成员顺序均为 自选链式 → OpenRung → VPN Gate）。
   未添加任何链式节点时 YAML 输出与未启用该功能时等价（占位行整行删除、不留空行）。
 - **不改动的部分**：小火箭（Shadowrocket）订阅分支不含链式节点；`/stats` 不统计链式落地节点；
   链式节点不进入「🚀 节点选择」「⚡ 自动选择」分组。
@@ -518,9 +558,11 @@ Cloudflare 最终一致机制决定，通常很快）。
    VPN Gate 只发 IPv4 地址，订阅里 `ipv6: false`。
 7. **家宽 / 机房只是按 `HostName` 做的离线先验**：`HostName` 以 `public-vpn` 开头判为机房（排序靠后），
    其余按家宽（排序靠前）。没有做 IP 画像交叉验证，也不排除机房节点，只影响排序。
-8. **落地节点依赖 VPN Gate 公共 API**（`www.vpngate.net`），它的可用性、限流与字段变更不受本项目控制；
+8. **落地节点依赖 VPN Gate 与 OpenRung 公共接口**。VPN Gate 公共 API（`www.vpngate.net`）的可用性、限流与字段变更不受本项目控制；
    流式读取，请求超时 6 秒，超时会保留已完整收到的行继续解析（避免慢响应时住宅落地节点整池消失）；
    拉不到有效节点时保留 KV 里的旧库存并只下发库存，不会清空已有节点。
+   OpenRung 公共 broker（`broker.openrung.org`）同样属第三方公共服务：超时 6 秒、无 KV 库存缓存，
+   拉取失败时本次订阅不含 OpenRung 节点，不影响 VPN Gate、自选链式与 WARP 节点下发。
 9. **FlClash 0.9.6+（Concord 内核）暂不兼容落地节点**。VPN Gate 发的是 **X.509 v1** 客户端证书，
    Concord 的 TLS 路径会报 `UnsupportedCertVersion` 并把全部落地节点 set aside，
    表现就是落地分组里只剩 `🚀 节点选择`——这属于内核兼容性问题，**不是订阅本身有问题**
@@ -540,8 +582,8 @@ Cloudflare 最终一致机制决定，通常很快）。
     连上认证代理，会把链式节点的用户名与密码原样写入 `proxies:`，**持有订阅 token 等同于可获取这些代理凭据**，
     请像保管密码一样保管订阅链接，泄露后立即在面板重置订阅 token。CM 代理池列表由项目自有代理列表仓库
     （`EDT-Pages/Proxy-List`）维护，代理本身由自有代理池提供；节点可用性仍可能随网络状况变化，失效时请重新测试或更换。
-12. **链式落地节点不计入 `/stats`**，也不进入「🚀 节点选择」「⚡ 自动选择」分组，只追加到 `proxies:`
-    以及「🏠 落地选择」「🤖 AI智能体」（两组共享这批链式成员，首项分别为 `🚀 节点选择` 与 `🏠 落地选择`）；小火箭订阅不包含链式节点。链式节点的「全部测试」（含首次访问自动测试，单项最多尝试 3 次）
+12. **链式落地节点与 OpenRung 节点不计入 `/stats`**，也不进入「🚀 节点选择」「⚡ 自动选择」分组，只追加到 `proxies:`
+    以及「🏠 落地选择」「🤖 AI智能体」（两组共享这批自选链式 + OpenRung + VPN Gate 成员，首项分别为 `🚀 节点选择` 与 `🏠 落地选择`）；小火箭订阅不包含链式与 OpenRung 节点。链式节点的「全部测试」（含首次访问自动测试，单项最多尝试 3 次）
     与 CM 代理池验证都由浏览器并发调用 `/api/check`（每个代理一次请求）；CM 池按地区验证（每次只验证当前选中的地区，并发 6），
     避免一次性对上千条代理发起验证与渲染。测试结果缓存只在浏览器本机 `localStorage`（5 分钟有效），
     不写入 KV、不影响订阅内容；节点顺序保存在 `chain:nodes:v1` 的数组顺序里（面板拖拽排序 → `PATCH /api/chain`）。
@@ -561,6 +603,7 @@ Cloudflare 最终一致机制决定，通常很快）。
 
 - [Cloudflare](https://www.cloudflare.com/) / [Cloudflare WARP](https://1.1.1.1/)
 - [VPN Gate](https://www.vpngate.net/) 及其公共中继志愿者（含家宽节点提供者）
+- [OpenRung](https://openrung.org/) 公共 broker 与中继节点提供者
 - [mihomo（Clash Meta）](https://github.com/MetaCubeX/mihomo)
 - [AmneziaWG](https://github.com/amnezia-vpn/amneziawg-go)
 - [WireGuard](https://www.wireguard.com/)
